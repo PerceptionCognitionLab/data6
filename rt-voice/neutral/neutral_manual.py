@@ -31,5 +31,8 @@ class ManualModality:
                 return dict(response=k.name, color=self.key_to_color[k.name], rt=k.rt * 1000)
         return None
 
+    def collect(self):                        # no audio in manual blocks
+        pass
+
     def after(self, tag):
         return {}

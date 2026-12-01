@@ -11,12 +11,15 @@ from neutral_common import COLORS, RESPONSE_WINDOW
 
 VOSK_MODEL_PATH = "model/vosk-model-small-en-us-0.15"
 STABLE_MS = 60          # a colour word must stay in Vosk's partial result this long
-SAVE_AUDIO = True       # one WAV per trial, starting at stimulus onset
+SAVE_AUDIO = True       # one WAV per trial: from fixation onset to the start of the next trial
 
 
 class VoiceModality:
     """The trial ends as soon as Vosk has recognised the first colour word
-    (no waiting for Vosk's end-of-speech detection)."""
+    (no waiting for Vosk's end-of-speech detection). Recording continues through the
+    blank after the trial, so the WAV holds the whole word for offline onset measurement.
+    stim_in_audio_ms = where the stimulus onset lies in the WAV, so an offline
+    RT = (acoustic onset in the WAV) - stim_in_audio_ms."""
     name = "voice"
     extra_delay = 0.0
 
@@ -46,24 +49,33 @@ class VoiceModality:
         self.stream.close()
 
     def begin(self, win):
+        """Called at fixation onset: new recogniser, new recording."""
         self.rec = KaldiRecognizer(self.model, self.sr, self.grammar)
         self.rec.SetWords(True)
-        self.audio, self.audio_t0, self.text = [], None, ""
+        self.pre, self.audio, self.tail = [], [], []   # before stimulus / to recogniser / after the trial
+        self.file_t0, self.audio_t0, self.t0, self.text = None, None, None, ""
         self.cand, self.cand_ms, self.last_check = None, 0.0, 0.0
         self.too_late = False
         while not self.q.empty():             # drop audio recorded before this trial
             self.q.get_nowait()
 
+    def _start(self, data, t):
+        return t - len(data) / 2 / self.sr    # t = time at the end of this block
+
     def check(self, t0):
+        self.t0 = t0
         while not self.too_late:
             try:
-                data, t = self.q.get_nowait()     # t = time at the end of this 1 ms block
+                data, t = self.q.get_nowait()
             except queue.Empty:
                 return None
-            if t <= t0:                           # recorded before the stimulus
+            if self.file_t0 is None:
+                self.file_t0 = self._start(data, t)
+            if t <= t0:                           # recorded before the stimulus: keep, don't decode
+                self.pre.append(data)
                 continue
             if self.audio_t0 is None:
-                self.audio_t0 = t - len(data) / 2 / self.sr
+                self.audio_t0 = self._start(data, t)
             self.audio.append(data)
             ms = len(self.audio) * len(data) / 2 / self.sr * 1000
 
@@ -84,6 +96,17 @@ class VoiceModality:
                     self.cand = None
         return None
 
+    def collect(self):
+        """After the trial: keep the audio (not decoded) until the next trial begins."""
+        while True:
+            try:
+                data, t = self.q.get_nowait()
+            except queue.Empty:
+                return
+            if self.file_t0 is None:
+                self.file_t0 = self._start(data, t)
+            self.tail.append(data)
+
     def _first_color(self, result, t0):
         result = json.loads(result)
         self.text = (self.text + " " + result.get("text", "")).strip()
@@ -97,12 +120,20 @@ class VoiceModality:
         return None
 
     def after(self, tag):
-        audio_file = ""
-        if SAVE_AUDIO and self.audio:
+        self.collect()
+        audio_file, stim_ms = "", ""
+        chunks = self.pre + self.audio + self.tail
+        if SAVE_AUDIO and chunks:
             audio_file = f"{self.pid}_{tag}.wav"
             with wave.open(os.path.join(self.audio_dir, audio_file), "wb") as wf:
                 wf.setnchannels(1)
                 wf.setsampwidth(2)
                 wf.setframerate(self.sr)
-                wf.writeframes(b"".join(self.audio))
-        return dict(recognized_text=self.text, audio_file=audio_file)
+                wf.writeframes(b"".join(chunks))
+            # stimulus position in the file: audio before the first post-stimulus block, plus where
+            # inside that block the stimulus fell. Same time base as the Vosk RT, so
+            # offline RT = acoustic onset in the WAV - stim_in_audio_ms.
+            pre_ms = sum(len(c) for c in self.pre) / 2 / self.sr * 1000
+            inside = (self.t0 - self.audio_t0) * 1000 if self.audio_t0 is not None and self.t0 is not None else 0.0
+            stim_ms = round(pre_ms + inside, 1)
+        return dict(recognized_text=self.text, audio_file=audio_file, stim_in_audio_ms=stim_ms)
