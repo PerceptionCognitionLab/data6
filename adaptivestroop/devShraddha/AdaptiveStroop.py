@@ -19,7 +19,14 @@ import expLib61 as el
 #Screen refreshes every 1/165 seconds = 6.06 ms
 refreshRate=165
 trialClock=core.Clock()
+dbConf = el.beta
+expName = "AStroop"
+refreshRate = 165
+seed = random.randint(0,1000)
 el.setRefreshRate(refreshRate)
+pool = 3
+[pid, sid, _] = el.startExp(expName, dbConf, pool, lockBox=True, refreshRate=refreshRate)
+
 
 #making a window to display stuff
 win=visual.Window(units= "pix", size=(1000, 1000), color=[-1,-1,-1], fullscr = False)
@@ -182,7 +189,7 @@ increment = 5
 results = []
 
 
-for trial in range(40):
+for trial in range(2):
     
     cond = random.randint(1,2)
     wait_used = Congruent_wait if cond ==1 else Incongruent_wait
@@ -235,9 +242,16 @@ for trial in range(40):
     
 df = pd.DataFrame(results)
 print(df)
-
+df.to_csv(f'Data/{pid}_{sid}.csv', index=False)
 
 
 win.close()
-
+BG_COLOR = [-0.85, -0.85, -0.85]
+concern_win = visual.Window(fullscr=True, color=BG_COLOR, units="pix", allowGUI=False)
+resX, resY = concern_win.size
+concern = el.getConcern(concern_win)
+concern_win.close()
+el.stopExp(sid, refreshRate, resX, resY, seed, dbConf, concern)
 core.quit()
+
+

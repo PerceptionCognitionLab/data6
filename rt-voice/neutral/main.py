@@ -1,10 +1,10 @@
 import os
 import sys
-
+from psychopy import core, visual, sound, event
 sys.path.insert(0, 'E:/lib/data6')
 import expLib61 as exlib
 from psychopy import visual
-
+import random
 from neutral_common import (INSTRUCTIONS, setup_participant, make_stims, show,
                             mapping_lines, write_header, run_practice, run_block)
 from neutral_manual import ManualModality
@@ -15,8 +15,8 @@ expName = "rt-voice"
 refreshRate = 165
 exlib.setRefreshRate(refreshRate)
 pool = 3
-
-[pid, _, _] = exlib.startExp(expName, dbConf, pool, lockBox=True, refreshRate=refreshRate)
+seed = random.randint(0,1000)
+[pid, sid, _] = exlib.startExp(expName, dbConf, pool, lockBox=True, refreshRate=refreshRate)
 
 colors, key_map, order, rng = setup_participant(pid)
 print(f"[pid {pid}] keys: {key_map}  order: {order}")
@@ -61,5 +61,5 @@ concern_win = visual.Window(fullscr=True, color=BG_COLOR, units="pix", allowGUI=
 resX, resY = concern_win.size
 concern = exlib.getConcern(concern_win)
 concern_win.close()
-
-exlib.stopExp(pid, refreshRate, resX, resY, int(pid), dbConf, concern)
+exlib.stopExp(sid, refreshRate, resX, resY, seed, dbConf, concern)
+core.quit()
