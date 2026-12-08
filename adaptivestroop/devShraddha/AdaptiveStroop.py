@@ -29,10 +29,15 @@ pool = 3
 
 
 #making a window to display stuff
-win=visual.Window(units= "pix", size=(1000, 1000), color=[-1,-1,-1], fullscr = False)
+#, size=(1000, 1000)
+win=visual.Window(units= "pix", size=(1920, 1080), color=[-1,-1,-1], fullscr = False)
 
 #variable for if the participant answers right. It will change to 1 or 0 after a trial
 Correct = 3
+
+number_of_trials= 4
+all_trial_conds= [1]* (number_of_trials//2) + [2]* (number_of_trials//2)
+random.shuffle(all_trial_conds)
 
 #Function to run the actual trial
 def run_trial(cond, x):
@@ -55,11 +60,11 @@ def run_trial(cond, x):
     #old2: x_close was 122, y close was 296. x_far was 296. y_far was 122
     #NOTE: the old one was too far up. needed to shift down 100 pixels
     #old center rectangle used to be -100
-    x_close = 169
-    y_close = 362
-    x_far = 386
-    y_far = 103
-    center = (0,0)
+    x_close = 230
+    y_close = 554 -200
+    x_far = 544
+    y_far = 230 - 200
+    center = (0,-200)
     center_rectangle = visual.Rect(win, width = 100, height=100, fillColor = 'black', lineColor = 'white', lineWidth = 4, pos = center)
     rectangle1 = visual.Rect(win, width=100, height=100, fillColor = 'black', lineColor = 'white', lineWidth = 4, pos= (-x_far,y_far))
     rectangle2 = visual.Rect(win, width=100, height=100, fillColor = 'black', lineColor = 'white', lineWidth = 4, pos=(-x_close, y_close))
@@ -112,8 +117,8 @@ def run_trial(cond, x):
     
     frames = []
     #We are changing the third one. The last five are masks
-    #changing the fourth one from 20 to 10
-    frameDurations=  [100, 30, x, 10, 5, 5, 5, 5, 5] 
+    #changing third number from 20 to 15
+    frameDurations=  [100, 30, x, 15, 5, 5, 5, 5, 5] 
     
     frames.append(visual.BufferImageStim(win,stim = rectangles + labels))
     frames.append(visual.BufferImageStim(win, stim= rectangles + labels + [number]))
@@ -137,12 +142,11 @@ def run_trial(cond, x):
     
     print(keys)
     
-    if cond == 1:
-        Condition_text = visual.TextStim(win,"congruent", height= 40, color=[1,1,1], pos = (0,-160))
-    elif cond ==2:
-        Condition_text = visual.TextStim(win,"incongruent", height= 40, color=[1,1,1], pos = (0,-160))
-        
-    Condition_text.draw()
+   # if cond == 1:
+   #     Condition_text = visual.TextStim(win,"congruent", height= 40, color=[1,1,1], pos = (0,-160))
+   # elif cond ==2:
+   #     Condition_text = visual.TextStim(win,"incongruent", height= 40, color=[1,1,1], pos = (0,-160))
+   # Condition_text.draw()
         
     if correct_answer.lower() in keys:
         correct_text =  visual.TextStim(win, "Correct!",height= 40, color=[0,1,0], pos = (0,-100))
@@ -189,9 +193,8 @@ increment = 5
 results = []
 
 
-for trial in range(2):
+for trial,  cond in enumerate(all_trial_conds):
     
-    cond = random.randint(1,2)
     wait_used = Congruent_wait if cond ==1 else Incongruent_wait
     result = run_trial(cond, wait_used)
     
