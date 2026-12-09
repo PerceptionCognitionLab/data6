@@ -1,0 +1,11 @@
+congruency,correct,wait_time,trial,congruent_counter,incongruent_counter,next_congruent_wait,next_incongruent_wait
+congruent,incorrect,30,1,0,0,35,30
+incongruent,incorrect,30,2,0,0,35,35
+congruent,incorrect,35,3,0,0,40,35
+incongruent,incorrect,35,4,0,0,40,40
+congruent,correct,40,5,1,0,40,40
+incongruent,incorrect,40,6,1,0,40,45
+congruent,incorrect,40,7,0,0,45,45
+congruent,incorrect,45,8,0,0,50,45
+incongruent,incorrect,45,9,0,0,50,50
+incongruent,incorrect,50,10,0,0,50,55

@@ -25,7 +25,7 @@ refreshRate = 165
 seed = random.randint(0,1000)
 el.setRefreshRate(refreshRate)
 pool = 3
-[pid, sid, _] = el.startExp(expName, dbConf, pool, lockBox=True, refreshRate=refreshRate)
+# [pid, sid, _] = el.startExp(expName, dbConf, pool, lockBox=True, refreshRate=refreshRate)
 
 
 #making a window to display stuff
@@ -35,18 +35,21 @@ win=visual.Window(units= "pix", size=(1920, 1080), color=[-1,-1,-1], fullscr = F
 #variable for if the participant answers right. It will change to 1 or 0 after a trial
 Correct = 3
 
-number_of_trials= 4
-all_trial_conds= [1]* (number_of_trials//2) + [2]* (number_of_trials//2)
+number_of_trials= 10
+all_trial_conds= [2]* (number_of_trials//2) + [2]* (number_of_trials//2)
 random.shuffle(all_trial_conds)
+
+
+    #Starting text shows. press a key to continue
+text = visual.TextStim(win,"Welcome to the experiment! Press key to start trial. (I will put in instructions and practice later)", height = 40, pos = (0,-100))
+text.draw()
+win.flip()
+event.waitKeys()
 
 #Function to run the actual trial
 def run_trial(cond, x):
     
-    #Starting text shows. press a key to continue
-    text = visual.TextStim(win,"Welcome to the experiment! Press key to start trial", height = 40, pos = (0,-100))
-    text.draw()
-    win.flip()
-    event.waitKeys()
+
     global Correct
 
     #Possible responses the participant can have
@@ -117,15 +120,18 @@ def run_trial(cond, x):
     
     frames = []
     #We are changing the third one. The last five are masks
+    #second number used to be 30
     #changing third number from 20 to 15
-    frameDurations=  [100, 30, x, 15, 5, 5, 5, 5, 5] 
+    frameDurations=  [100, 20, x, 3, 1, 1, 1, 1, 1]     
+    #frameDurations=  [1000, 2000, 1000, 1000, 5000, 5, 5, 5, 5] 
     
     frames.append(visual.BufferImageStim(win,stim = rectangles + labels))
     frames.append(visual.BufferImageStim(win, stim= rectangles + labels + [number]))
     frames.append(visual.BufferImageStim(win, stim= rectangles + labels))
     frames.append(visual.BufferImageStim(win,stim= rectangles + labels + letters))
     
-    for i in ["!", "@", "#", "$", "%"]:
+    #No 
+    for i in [" ", " ", " ", " ", " "]:
             frames.append(visual.BufferImageStim(win, stim= rectangles + [visual.TextStim(win, i,color=[1,1,1], height= 40, pos = (-x_far, y_far)), 
                                                                           visual.TextStim(win, i, color=[1,1,1], height= 40, pos = (-x_close, y_close)),
                                                                           visual.TextStim(win, i, color=[1,1,1], height= 40,  pos = (x_far, y_far)),
@@ -168,7 +174,7 @@ def run_trial(cond, x):
 
     
     win.flip()
-    core.wait(3)
+    core.wait(0.5)
     
     return {
         'congruency': 'congruent' if cond ==1 else 'incongruent',
@@ -181,7 +187,7 @@ def run_trial(cond, x):
 
 #time the numbers stay on screen
 #use 30 for a normal trial. use 100 for easy
-wait_time = 30
+wait_time = 60
 Congruent_wait = 30
 Incongruent_wait = 30 
 
@@ -245,16 +251,19 @@ for trial,  cond in enumerate(all_trial_conds):
     
 df = pd.DataFrame(results)
 print(df)
-df.to_csv(f'Data/{pid}_{sid}.csv', index=False)
+# df.to_csv(f'Data/{pid}_{sid}.csv', index=False)
 
 
 win.close()
 BG_COLOR = [-0.85, -0.85, -0.85]
+'''
 concern_win = visual.Window(fullscr=True, color=BG_COLOR, units="pix", allowGUI=False)
 resX, resY = concern_win.size
 concern = el.getConcern(concern_win)
 concern_win.close()
 el.stopExp(sid, refreshRate, resX, resY, seed, dbConf, concern)
+'''
 core.quit()
+
 
 
